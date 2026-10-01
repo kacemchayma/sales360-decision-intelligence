@@ -11,6 +11,8 @@ Analyse d'environ 10 000 ventes d'un site de e-commerce pour comprendre les prof
 
 Hugo Morlet, Chaïma Kacem, Rayan Slimani, Kerrian, Merouane Meddad.
 
+**Qui fait quoi, les dépendances et les fichiers d'échange : [`ORGANISATION.md`](ORGANISATION.md).** Les décisions communes de départ : [`DECISIONS.md`](DECISIONS.md).
+
 ## Installation
 
 Python 3.12 conseillé.
@@ -39,16 +41,19 @@ Ouvrir ensuite le dossier dans VS Code ou Antigravity (extensions Python et Jupy
 | `notebooks/` | le travail, un notebook par étape |
 | `src/` | les fonctions communes (chargement, ACP, classification) |
 | `data/raw/` | les données d'origine, à ne pas modifier |
-| `data/processed/` | les tableaux préparés, si on en sauvegarde |
+| `data/processed/` | les fichiers d'échange entre membres (groupes, prédictions, classement) |
 | `figures/` | les graphiques gardés pour le rapport |
 | `rapport/` | le rendu final |
 
-| Notebook | Rôle |
-|---|---|
-| `00_exemple_cours_crimes` | L'exemple du cours refait avec nos fonctions, mêmes chiffres que les slides. À lire en premier pour revoir la méthode. |
-| `01_exploration` | Comprendre les données, repérer les anomalies, décider quoi en faire. |
-| `02_tache1_acp` | Tâche 1 : profils d'articles, ACP, interprétation, groupes et cas particuliers, puis question 2. |
-| `03_tache2_libre` | Tâche 2 : besoin d'analyse au choix. |
+| Notebook | Rôle | Qui |
+|---|---|---|
+| `00_exemple_cours_crimes` | L'exemple du cours refait avec nos fonctions, mêmes chiffres que les slides. À lire en premier pour revoir la méthode. | tous |
+| `01_exploration` | Comprendre les données, repérer les anomalies. | Rayan |
+| `02_tache1_acp` | Question 1.1 : profils d'articles, ACP, groupes, cas particuliers. | Kerrian |
+| `03_tache1_q2` | Question 1.2 : meilleures caractéristiques, nouvelle ACP, nouveaux groupes. | Rayan |
+| `04_diagnostic` | Tâche 2, diagnostic : pourquoi certains articles se vendent plus. | Hugo |
+| `05_predictif` | Tâche 2, prédictif : prédire les ventes d'un article. | Merouane |
+| `06_prescriptif` | Tâche 2, prescriptif : AHP, articles à mettre en avant, garder ou retirer. | Chaïma |
 
 Les cases **Interprétation**, **Groupes identifiés** et **Réponse** des notebooks sont à rédiger.
 
@@ -88,11 +93,12 @@ Les cases **Interprétation**, **Groupes identifiés** et **Réponse** des noteb
 
 `donnees.py` : `charger_ventes()`, `charger_exemple_cours()`.
 
+`preparation.py` : `profils_provisoires()` pour démarrer tout de suite, puis `ventes_propres()`, `profils_articles()` et `profils_etendus()` une fois l'étape 0 tranchée.
+
 ## Travailler à plusieurs
 
-Les notebooks se fusionnent mal quand deux personnes modifient le même en même temps. Pour l'éviter :
+Les notebooks se fusionnent mal quand deux personnes modifient le même. D'où une règle simple : **chacun ne modifie que ses fichiers** (voir [`ORGANISATION.md`](ORGANISATION.md)), et les résultats s'échangent par les fichiers de `data/processed/`.
 
 - `git pull` avant de commencer ;
-- se répartir les notebooks, ou travailler chacun sur une copie (`02_tache1_acp_rayan.ipynb`) puis regrouper ;
 - les fonctions réutilisables vont dans `src/`, pas copiées d'un notebook à l'autre ;
 - commits courts et fréquents.
