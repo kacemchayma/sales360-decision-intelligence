@@ -1,76 +1,69 @@
 # Organisation du travail
 
-## Les quatre analyses
-
-| Analyse | Question | Partie du TP | Qui |
-|---|---|---|---|
-| Descriptive | Qu'est-ce qui arrive ? | Tâche 1 : profils des articles, groupes, cas particuliers | Kerrian (1.1), Rayan (1.2) |
-| Diagnostique | Pourquoi est-ce arrivé ? | Tâche 2 : ce qui fait vendre un article, ce qui distingue les groupes | Hugo |
-| Prédictive | Que va-t-il se produire ? | Tâche 2 : prédire les ventes d'un article | Merouane |
-| Prescriptive | Comment le provoquer ? | Tâche 2 : articles à mettre en avant, garder ou retirer (AHP) | Chaïma |
-
-Besoin proposé pour la Tâche 2, tiré de l'énoncé : *quels articles mettre en avant, garder ou retirer du catalogue ?* À confirmer à l'étape 0.
-
-## Étape 0 : tous ensemble, 30 minutes
-
-Le seul moment où tout le monde doit être là. On remplit [`DECISIONS.md`](DECISIONS.md) : doublons et prix à 0, colonnes du tableau des profils, besoin de la Tâche 2, rendu.
+Tout vient du document de cadrage, [`enonce/Projet_Ventes_ACP_LLM_Agents_Automatisation.pdf`](enonce/Projet_Ventes_ACP_LLM_Agents_Automatisation.pdf) : pipeline en section 4, répartition en section 8.
 
 ## Qui fait quoi
 
-| Qui | Partie | Ses fichiers | Dépend de | Produit |
-|---|---|---|---|---|
-| **Kerrian** | Question 1.1 : ACP sur date, client, quantité, remise ; axes ; groupes ; cas particuliers | `02_tache1_acp` | profils (provisoires au départ) | `groupes_t1.csv` |
-| **Rayan** | Exploration, puis question 1.2 : meilleures caractéristiques, nouvelle ACP, nouveaux groupes, comparaison avec la 1.1 | `01_exploration`, `03_tache1_q2` | rien pour l'exploration ; `groupes_t1.csv` pour la comparaison finale | `groupes_t1q2.csv` |
-| **Hugo** | Préparation des données, puis diagnostic, puis assemblage du rapport | `src/preparation.py`, `04_diagnostic`, `rapport/` | étape 0 ; les groupes pour finir le diagnostic | profils définitifs, causes retenues |
-| **Merouane** | Prédictif : modèle, séparation entraînement et test, mesures de qualité | `05_predictif` | profils étendus ; groupes en option | `predictions.csv` |
-| **Chaïma** | Prescriptif : outil AHP, questionnaire des cinq experts, classement des articles | `06_prescriptif`, `src/ahp.py` | rien pour l'outil ; groupes, causes et prédictions pour le classement | `classement_catalogue.csv` |
-
-Les rôles peuvent s'échanger : l'important est que les cinq parties soient couvertes.
+| # | Qui | Rôle | Livrables | Étapes du pipeline | Répond à |
+|---|---|---|---|---|---|
+| 1 | **Rayan** | Data / EDA : nettoyage, qualité, variables par article, descriptif | `01_cleaning`, `02_EDA` | 1 et 2 | la base de tout le reste ; le niveau descriptif de la Tâche 2 |
+| 2 | **Kerrian** | ACP : standardisation, variance, contributions, cercle des corrélations | `03_ACP` | 3 | question 1.2 : les caractéristiques qui décrivent le mieux |
+| 3 | **Hugo** | Clustering : K-Means, silhouette, anomalies, comparaison avant / après ACP | `04_clusters` | 4 | questions 1.1 et 1.2 : groupes et cas particuliers |
+| 4 | **Merouane** | Prédiction : problématique prédictive, validation, prescription | `05_prediction` | 5 et 6 | Tâche 2 : prédictif et prescriptif |
+| 5 | **Chaïma** | IA / intégration : LLM, agents, automatisation, dashboard | `app/` | 7 et 8 | Tâche 2 : l'assistant et la démonstration finale |
 
 ## Les dépendances
 
 ```mermaid
 flowchart LR
-  E0["Étape 0<br>tous"] --> EX["Rayan<br>exploration"]
-  E0 --> PREP["Hugo<br>préparation"]
-  E0 --> QA["Les cinq<br>questionnaire AHP"]
-  PREP --> Q11["Kerrian<br>question 1.1"]
-  PREP --> Q12["Rayan<br>question 1.2"]
-  PREP --> DIAG["Hugo<br>diagnostic"]
-  PREP --> PRED["Merouane<br>prédictif"]
-  Q11 -. comparaison finale .-> Q12
-  Q11 -- groupes --> PRESC["Chaïma<br>prescriptif AHP"]
-  Q12 -- groupes --> PRESC
-  DIAG -- causes --> PRESC
-  PRED -- prédictions --> PRESC
-  QA -- avis des experts --> PRESC
-  PRESC --> R["Hugo<br>rapport"]
-  EX -- statistiques --> R
+  R1["1 · Rayan<br>01_cleaning"] -- articles.csv --> K["2 · Kerrian<br>03_ACP"]
+  R1 -- articles.csv --> H["3 · Hugo<br>04_clusters"]
+  R1 -- "ventes_propres.csv, articles.csv" --> M["4 · Merouane<br>05_prediction"]
+  R1 --> R2["1 · Rayan<br>02_EDA"]
+  K -- acp_articles.csv --> H
+  H -- clusters.csv --> M
+  R1 --> C["5 · Chaïma<br>app/"]
+  K --> C
+  H --> C
+  M --> C
 ```
 
-Personne n'attend la préparation pour commencer : tous les notebooks tournent déjà sur `profils_provisoires()`.
+## Les fichiers d'échange
 
-## Les règles pour travailler en parallèle
+Tous dans `data/processed/`, poussés sur le dépôt. Une ligne par article, avec `article` en index, sauf `ventes_propres.csv` (une ligne par vente) et les deux petits fichiers de l'ACP.
 
-- **Chacun ne modifie que ses fichiers.** Aucun conflit Git sur les notebooks.
-- **On échange par des fichiers aux noms fixés** dans `data/processed/` :
+| Fichier | Écrit par | Contenu | Lu par |
+|---|---|---|---|
+| `ventes_propres.csv` | Rayan | les ventes après nettoyage | Rayan (EDA), Merouane, Chaïma |
+| `articles.csv` | Rayan | les variables numériques de chaque article | Kerrian, Hugo, Merouane, Chaïma |
+| `acp_articles.csv` | Kerrian | les coordonnées sur les axes retenus : `PC1`, `PC2`... | Hugo, Chaïma |
+| `acp_axes.csv` | Kerrian | variance expliquée et cumulée de chaque axe | Chaïma |
+| `acp_variables.csv` | Kerrian | corrélations et contributions des variables aux axes | Chaïma |
+| `clusters.csv` | Hugo | `cluster_origine`, `cluster_acp`, `anomalie` (0 ou 1) | Merouane, Chaïma |
+| `predictions.csv` | Merouane | `prediction` | Chaïma |
+| `recommandations.csv` | Merouane | `priorite`, `action`, `justification` | Chaïma |
 
-  | Fichier | Écrit par | Colonnes | Lu par |
-  |---|---|---|---|
-  | `groupes_t1.csv` | Kerrian | `article`, `groupe` | Rayan, Hugo, Chaïma |
-  | `groupes_t1q2.csv` | Rayan | `article`, `groupe` | Hugo, Chaïma |
-  | `predictions.csv` | Merouane | `article`, `prediction` (et `probabilite`) | Chaïma |
-  | `classement_catalogue.csv` | Chaïma | `article`, `score`, `decision` | Hugo |
+Le responsable d'un fichier peut y ajouter des colonnes ; s'il en renomme ou en retire une, il prévient ceux qui le lisent.
 
-  Les causes trouvées par Hugo sont écrites en conclusion de `04_diagnostic`.
-- **Version provisoire.** Chaque notebook charge `profils_provisoires()`. Quand la préparation est poussée, on remplace cette seule ligne par `profils_articles()` ou `profils_etendus()`.
-- **L'AHP se prépare tôt.** Chaïma pose la hiérarchie et le questionnaire, chacun le remplit en 5 minutes ; seule la notation finale attend les autres résultats.
-- **Chacun rédige sa partie** dans les cases de son notebook ; l'assemblage du rapport ne réécrit rien.
-- **Routine Git** : `git pull` avant de commencer, commits courts et fréquents, fonctions réutilisables dans `src/`.
+## Qui commence quoi, tout de suite
 
-## Les quatre rendez-vous
+- **Rayan** démarre sur les ventes brutes. Sa priorité : pousser une première version de `articles.csv` dès qu'elle tient debout, même incomplète, car trois personnes l'attendent. Il l'améliore ensuite et fait l'EDA.
+- **Kerrian** et **Hugo** écrivent leur code dès cette première version. Hugo commence par la question 1.1 et les anomalies, puis passe à l'espace ACP quand Kerrian pousse `acp_articles.csv`.
+- **Merouane** cadre sa problématique prédictive sur `data/raw/ventes.csv` en attendant `ventes_propres.csv`.
+- **Chaïma** monte le squelette du dashboard et de l'assistant, choisit l'API LLM et l'outil d'automatisation, puis branche chaque fichier d'échange dès qu'il arrive.
 
-1. **Fin de l'étape 0** : `DECISIONS.md` est poussé.
-2. **Préparation poussée** : tout le monde fait `git pull` et passe sur les vrais profils.
-3. **Résultats figés** : groupes (Kerrian, Rayan), causes (Hugo), prédictions (Merouane).
-4. **Classement final** par Chaïma, puis assemblage du rapport.
+## Les règles
+
+- **Chacun ne modifie que ses fichiers.** Les notebooks se fusionnent mal dans Git.
+- **`git pull` avant de commencer**, commits courts et fréquents, et on pousse ses fichiers d'échange.
+- **Chaque notebook tourne de bout en bout** (« Restart » puis « Run All ») et écrit ses fichiers d'échange. C'est ce qui permet à Chaïma d'automatiser la chaîne 01 → 05.
+- **Quand un fichier d'échange change**, ceux qui le lisent relancent leur notebook.
+- **Chacun rédige ses interprétations** dans les cases de son notebook ; le rapport reprend ces textes.
+- **Les chiffres viennent des notebooks.** Le LLM explique les résultats calculés, il n'invente aucune valeur (cadrage, section 9.1).
+- **La clé d'API LLM va dans un fichier `.env`** à la racine, ignoré par Git, jamais dans le code ni dans un notebook.
+
+## À décider ensemble
+
+- La date et le format du rendu (rapport, présentation orale).
+- Qui assemble le rapport et la présentation : le cadrage ne l'attribue à personne.
+- L'API LLM de l'assistant, et qui fournit la clé (elle peut être payante).
