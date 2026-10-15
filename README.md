@@ -1,71 +1,64 @@
-# TP Analyse de données : Dataset 3, ventes
+# Sales Intelligence 360° — ventes décembre 2019
 
-M2 Informatique, Université de Lorraine. Matière : Algorithmes d'analyse de données.
-
-Système d'analyse et d'optimisation des ventes d'un site de e-commerce : profils d'articles, ACP, clustering et cas particuliers pour la Tâche 1 ; prédiction, recommandations, assistant LLM et dashboard pour la Tâche 2.
-
-- Énoncé : [`enonce/Dataset3_ventes.pdf`](enonce/Dataset3_ventes.pdf)
-- Cadrage du projet (pipeline, répartition, livrables) : [`enonce/Projet_Ventes_ACP_LLM_Agents_Automatisation.pdf`](enonce/Projet_Ventes_ACP_LLM_Agents_Automatisation.pdf)
-- Cours (AHP et ACP) : [`cours/Ch4_AHP_ACP.pdf`](cours/Ch4_AHP_ACP.pdf)
-
-## Qui fait quoi
-
-| # | Qui | Partie | Ses fichiers |
-|---|---|---|---|
-| 1 | Rayan Slimani | Données, qualité, variables par article, analyse descriptive | `notebooks/01_cleaning`, `notebooks/02_EDA` |
-| 2 | Kerrian | ACP | `notebooks/03_ACP` |
-| 3 | Hugo Morlet | Clustering et cas particuliers | `notebooks/04_clusters` |
-| 4 | Merouane Meddad | Prédiction et prescription | `notebooks/05_prediction` |
-| 5 | Chaïma Kacem | LLM, agents, automatisation, dashboard | `app/` |
-
-**Dépendances, fichiers d'échange et règles de travail : [`ORGANISATION.md`](ORGANISATION.md).**
-
-Les notebooks sont des squelettes : les étapes viennent du cadrage, le code et les interprétations sont à écrire.
-
-## Installation
-
-Python 3.12 conseillé.
-
-Avec [uv](https://docs.astral.sh/uv/) :
-
-```bash
-uv venv .venv --python 3.12
-uv pip install --python .venv/bin/python -r requirements.txt
-```
-
-Ou avec pip :
-
-```bash
-python3 -m venv .venv
-source .venv/bin/activate        # Windows : .venv\Scripts\activate
-pip install -r requirements.txt
-```
-
-Ouvrir ensuite le dossier dans VS Code ou Antigravity (extensions Python et Jupyter), ouvrir un notebook et choisir le noyau **.venv**. Les notebooks marchent aussi avec `jupyter lab`.
-
-Le dashboard se lance depuis la racine, environnement activé : `streamlit run app/app.py`.
+Le projet est découpé en notebooks courts, un par personne, qui s'échangent des fichiers CSV.
+La répartition des rôles est dans [`ORGANISATION.md`](ORGANISATION.md).
 
 ## Arborescence
 
-| Dossier | Contenu |
+```
+data/
+  raw/ventes.csv              données brutes (non modifiées)
+  processed/                  fichiers d'échange, écrits par les notebooks
+src/
+  ventes_lib.py               code partagé : chemins, variables, préparation log + standardisation, ABC
+notebooks/
+  01_cleaning.ipynb           Rayan     qualité, nettoyage, variables par article
+  02_EDA.ipynb                Rayan     distributions, temps, clients, Pareto, corrélations
+  03_ACP.ipynb                Kerrian   ACP, contributions, cercle des corrélations
+  04_clusters.ipynb           Hugo      K-means, validation, anomalies, segmentation réduite
+  05_prediction.ipynb         Merouane  revente et quantités (backtest), diagnostic des remises
+  05b_prescription.ipynb      Merouane  classes ABC, carte valeur x régularité, actions
+app/
+  app.py                      point d'entrée Streamlit (40 lignes)
+  loaders.py  context.py      lecture + contrôles, filtres de la barre latérale
+  ui.py  style.css            utilitaires d'affichage, thème
+  tabs/                       overview.py, discover.py, anticipate.py, decision_lab.py
+run_pipeline.py               exécute 01 -> 05b de bout en bout
+```
+
+## Lancer
+
+```bash
+pip install -r requirements.txt
+python run_pipeline.py              # régénère data/processed/ (ou un seul notebook : python run_pipeline.py 04)
+streamlit run app/app.py
+```
+
+Ordre de dépendance : `01 → 03 → 04 → 05b`, `01 → 05`, puis `app`. `02` ne produit aucun fichier.
+
+## D'où vient chaque notebook (cellules de l'ancien notebook unique, numérotées à partir de 0)
+
+| Nouveau notebook | Cellules d'origine |
 |---|---|
-| `notebooks/` | un notebook par étape du pipeline, chacun à son responsable |
-| `app/` | dashboard Streamlit, assistant LLM, automatisation |
-| `data/raw/` | `ventes.csv` d'origine, à ne jamais modifier |
-| `data/processed/` | les fichiers d'échange entre membres |
-| `figures/` | les graphiques gardés pour le rapport |
-| `rapport/` | le rapport final et la présentation |
-| `enonce/`, `cours/` | le sujet, le cadrage, le cours |
+| `01_cleaning` | 4 à 12 (qualité, nettoyage), 25 à 30 (variables par article), 36 à 38 (sensibilité aux doublons) |
+| `02_EDA` | 13 à 24 (distributions, temps, clients, Pareto), 31 à 35 (log, corrélations) |
+| `03_ACP` | 59 et 60, plus le cercle des corrélations et les trois exports (nouveau) |
+| `04_clusters` | 39 à 58 (Tâche 1.1 : K, K-means, stabilité, anomalies), 61 à 64 (Tâche 1.2 : 5 variables) |
+| `05_prediction` | 70 à 83 (revente, backtest, quantités, liste d'action, remises) |
+| `05b_prescription` | 65 à 69 (ABC, KPI), 84 à 87 (table décisionnelle, export) |
 
-## Les données
+## Ce qui a changé par rapport au notebook unique
 
-`data/raw/ventes.csv` : 9 999 ventes, séparateur `;`, dates au format jour/mois/année.
+- Le code des cellules est conservé ; seuls les passages qui lisaient des variables globales (`d`, `f`, `profils`, `an`...) lisent maintenant un fichier d'échange.
+- La préparation « log1p + standardisation » et les classes ABC, qui étaient recopiées à plusieurs endroits, sont dans `src/ventes_lib.py`.
+- Les profils de 12 variables (ancienne cellule 42) sont lus dans `articles.csv` au lieu d'être recalculés : mêmes valeurs.
+- La carte ACP de `04_clusters` lit `acp_articles.csv` (écrit par `03_ACP`) au lieu de refaire une ACP.
+- Nouveau : `acp_*.csv`, `clusters.csv`, `predictions.csv`, `recommandations.csv` (avec `priorite` et `justification`), tels que décrits dans `ORGANISATION.md`.
+- L'app lit `data/processed/` (`ventes_propres.csv`, `recommandations.csv`, `predictions.csv`, backtests) au lieu des CSV placés à côté d'`app.py`. Son comportement et ses textes sont inchangés.
 
-| Colonne | Contenu |
-|---|---|
-| `article` | identifiant de l'article vendu |
-| `date` | date de vente |
-| `client secteur1` | identifiant client |
-| `Quantite` | quantité du produit vendu |
-| `PU net` | prix unitaire net |
-| `remise` | remise appliquée |
+## Vérification
+
+Les notebooks ont été exécutés de bout en bout et comparés aux exports de l'ancien notebook :
+`recommandations` (segments, anomalies, ABC, actions), `predictions` et `diagnostic_remise` sont identiques.
+Les scores de backtest et l'importance par permutation diffèrent de 0,001 environ : variation numérique d'une
+version de scikit-learn à l'autre, sans effet sur les conclusions.

@@ -1,6 +1,8 @@
 # Organisation du travail
 
-Tout vient du document de cadrage, [`enonce/Projet_Ventes_ACP_LLM_Agents_Automatisation.pdf`](enonce/Projet_Ventes_ACP_LLM_Agents_Automatisation.pdf) : pipeline en section 4, répartition en section 8.
+Tout vient du document de cadrage `Projet_Ventes_ACP_LLM_Agents_Automatisation.pdf` (à déposer dans `enonce/`) : pipeline en section 4, répartition en section 8.
+
+Le détail du dépôt (arborescence, lancement, correspondance avec l'ancien notebook unique) est dans [`README.md`](README.md).
 
 ## Qui fait quoi
 
@@ -9,7 +11,7 @@ Tout vient du document de cadrage, [`enonce/Projet_Ventes_ACP_LLM_Agents_Automat
 | 1 | **Rayan** | Data / EDA : nettoyage, qualité, variables par article, descriptif | `01_cleaning`, `02_EDA` | 1 et 2 | la base de tout le reste ; le niveau descriptif de la Tâche 2 |
 | 2 | **Kerrian** | ACP : standardisation, variance, contributions, cercle des corrélations | `03_ACP` | 3 | question 1.2 : les caractéristiques qui décrivent le mieux |
 | 3 | **Hugo** | Clustering : K-Means, silhouette, anomalies, comparaison avant / après ACP | `04_clusters` | 4 | questions 1.1 et 1.2 : groupes et cas particuliers |
-| 4 | **Merouane** | Prédiction : problématique prédictive, validation, prescription | `05_prediction` | 5 et 6 | Tâche 2 : prédictif et prescriptif |
+| 4 | **Merouane** | Prédiction : problématique prédictive, validation, prescription | `05_prediction`, `05b_prescription` | 5 et 6 | Tâche 2 : prédictif et prescriptif |
 | 5 | **Chaïma** | IA / intégration : LLM, agents, automatisation, dashboard | `app/` | 7 et 8 | Tâche 2 : l'assistant et la démonstration finale |
 
 ## Les dépendances
@@ -30,7 +32,7 @@ flowchart LR
 
 ## Les fichiers d'échange
 
-Tous dans `data/processed/`, poussés sur le dépôt. Une ligne par article, avec `article` en index, sauf `ventes_propres.csv` (une ligne par vente) et les deux petits fichiers de l'ACP.
+Tous dans `data/processed/`, poussés sur le dépôt (`python run_pipeline.py` les régénère). Une ligne par article, avec `article` en index, sauf `ventes_propres.csv` (une ligne par vente) et les deux petits fichiers de l'ACP.
 
 | Fichier | Écrit par | Contenu | Lu par |
 |---|---|---|---|
@@ -40,8 +42,11 @@ Tous dans `data/processed/`, poussés sur le dépôt. Une ligne par article, ave
 | `acp_axes.csv` | Kerrian | variance expliquée et cumulée de chaque axe | Chaïma |
 | `acp_variables.csv` | Kerrian | corrélations et contributions des variables aux axes | Chaïma |
 | `clusters.csv` | Hugo | `cluster_origine`, `cluster_acp`, `anomalie` (0 ou 1) | Merouane, Chaïma |
-| `predictions.csv` | Merouane | `prediction` | Chaïma |
-| `recommandations.csv` | Merouane | `priorite`, `action`, `justification` | Chaïma |
+| `predictions.csv` | Merouane (`05_prediction`) | `prediction` (= `proba_revente`), `qte_prevue`, `classe_abc`, `priorite` | Chaïma |
+| `recommandations.csv` | Merouane (`05b_prescription`) | `priorite`, `action`, `justification`, plus les colonnes lues par l'app (`classe_ABC`, `segment_complet`, `ca_observe`...) | Chaïma |
+| `backtest_*.csv`, `importance_variables.csv`, `diagnostic_remise.csv` | Merouane (`05_prediction`) | résultats de validation affichés dans l'onglet « Anticipate » | Chaïma |
+
+Le code partagé (chargement, liste des variables, préparation log + standardisation, classes ABC) est dans `src/ventes_lib.py` : le modifier, c'est modifier ce que lisent tous les notebooks, donc on prévient.
 
 Le responsable d'un fichier peut y ajouter des colonnes ; s'il en renomme ou en retire une, il prévient ceux qui le lisent.
 
