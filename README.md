@@ -3,28 +3,13 @@
 Le projet est découpé en notebooks courts, un par personne, qui s'échangent des fichiers CSV.
 La répartition des rôles est dans [`ORGANISATION.md`](ORGANISATION.md).
 
-## Arborescence
-
-```
-data/
-  raw/ventes.csv              données brutes (non modifiées)
-  processed/                  fichiers d'échange, écrits par les notebooks
-src/
-  ventes_lib.py               code partagé : chemins, variables, préparation log + standardisation, ABC
-notebooks/
-  01_cleaning.ipynb           Rayan     qualité, nettoyage, variables par article
-  02_EDA.ipynb                Rayan     distributions, temps, clients, Pareto, corrélations
-  03_ACP.ipynb                Kerrian   ACP, contributions, cercle des corrélations
-  04_clusters.ipynb           Hugo      K-means, validation, anomalies, segmentation réduite
-  05_prediction.ipynb         Merouane  revente et quantités (backtest), diagnostic des remises
-  05b_prescription.ipynb      Merouane  classes ABC, carte valeur x régularité, actions
-app/
-  app.py                      point d'entrée Streamlit (40 lignes)
-  loaders.py  context.py      lecture + contrôles, filtres de la barre latérale
-  ui.py  style.css            utilitaires d'affichage, thème
-  tabs/                       overview.py, discover.py, anticipate.py, decision_lab.py
-run_pipeline.py               exécute 01 -> 05b de bout en bout
-```
+| # | Qui | Partie | Ses fichiers |
+|---|---|---|---|
+| 1 | Rayan Slimani | Données, qualité, variables par article, analyse descriptive | `notebooks/01_cleaning`, `notebooks/02_EDA` |
+| 2 | Kerrian | ACP | `notebooks/03_ACP` |
+| 3 | Hugo Morlet | Clustering et cas particuliers | `notebooks/04_clusters` |
+| 4 | Merouane Meddad | Prédiction et prescription | `notebooks/05_prediction` |
+| 5 | Chaïma Kacem | LLM, agents, automatisation, dashboard | `app/` |
 
 ## Lancer
 
