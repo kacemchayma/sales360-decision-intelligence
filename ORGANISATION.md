@@ -1,7 +1,5 @@
 # Organisation du travail
 
-Tout vient du document de cadrage `Projet_Ventes_ACP_LLM_Agents_Automatisation.pdf` (à déposer dans `enonce/`) : pipeline en section 4, répartition en section 8.
-
 Le détail du dépôt (arborescence, lancement, correspondance avec l'ancien notebook unique) est dans [`README.md`](README.md).
 
 ## Qui fait quoi
@@ -11,8 +9,8 @@ Le détail du dépôt (arborescence, lancement, correspondance avec l'ancien not
 | 1 | **Rayan** | Data / EDA : nettoyage, qualité, variables par article, descriptif | `01_cleaning`, `02_EDA` | 1 et 2 | la base de tout le reste ; le niveau descriptif de la Tâche 2 |
 | 2 | **Kerrian** | ACP : standardisation, variance, contributions, cercle des corrélations | `03_ACP` | 3 | question 1.2 : les caractéristiques qui décrivent le mieux |
 | 3 | **Hugo** | Clustering : K-Means, silhouette, anomalies, comparaison avant / après ACP | `04_clusters` | 4 | questions 1.1 et 1.2 : groupes et cas particuliers |
-| 4 | **Merouane** | Prédiction : problématique prédictive, validation, prescription | `05_prediction`, `05b_prescription` | 5 et 6 | Tâche 2 : prédictif et prescriptif |
-| 5 | **Chaïma** | IA / intégration : LLM, agents, automatisation, dashboard | `app/` | 7 et 8 | Tâche 2 : l'assistant et la démonstration finale |
+| 4 | **Merouane** | Prédiction : problématique prédictive, validation et évaluation | `05_prediction` | 5 | Tâche 2 : analyse prédictive |
+| 5 | **Chaïma** | Prescription et IA / intégration : priorités commerciales, LLM, agents, automatisation, dashboard | `05b_prescription`, `app/` | 6 à 8 | Tâche 2 : recommandations, assistant et démonstration finale |
 
 ## Les dépendances
 
@@ -24,10 +22,13 @@ flowchart LR
   R1 --> R2["1 · Rayan<br>02_EDA"]
   K -- acp_articles.csv --> H
   H -- clusters.csv --> M
+  M -- predictions.csv --> C
+  H -- clusters.csv --> C
+  R1 -- articles.csv --> C
   R1 --> C["5 · Chaïma<br>app/"]
   K --> C
   H --> C
-  M --> C
+  C -- recommandations.csv --> APP["Dashboard et assistant LLM"]
 ```
 
 ## Les fichiers d'échange
@@ -43,7 +44,7 @@ Tous dans `data/processed/`, poussés sur le dépôt (`python run_pipeline.py` l
 | `acp_variables.csv` | Kerrian | corrélations et contributions des variables aux axes | Chaïma |
 | `clusters.csv` | Hugo | `cluster_origine`, `cluster_acp`, `anomalie` (0 ou 1) | Merouane, Chaïma |
 | `predictions.csv` | Merouane (`05_prediction`) | `prediction` (= `proba_revente`), `qte_prevue`, `classe_abc`, `priorite` | Chaïma |
-| `recommandations.csv` | Merouane (`05b_prescription`) | `priorite`, `action`, `justification`, plus les colonnes lues par l'app (`classe_ABC`, `segment_complet`, `ca_observe`...) | Chaïma |
+| `recommandations.csv` | Chaïma (`05b_prescription`) | `priorite`, `action`, `justification`, plus les colonnes lues par l'app (`classe_ABC`, `segment_complet`, `ca_observe`...) | Chaïma |
 | `backtest_*.csv`, `importance_variables.csv`, `diagnostic_remise.csv` | Merouane (`05_prediction`) | résultats de validation affichés dans l'onglet « Anticipate » | Chaïma |
 
 Le code partagé (chargement, liste des variables, préparation log + standardisation, classes ABC) est dans `src/ventes_lib.py` : le modifier, c'est modifier ce que lisent tous les notebooks, donc on prévient.
@@ -55,13 +56,13 @@ Le responsable d'un fichier peut y ajouter des colonnes ; s'il en renomme ou en 
 - **Rayan** démarre sur les ventes brutes. Sa priorité : pousser une première version de `articles.csv` dès qu'elle tient debout, même incomplète, car trois personnes l'attendent. Il l'améliore ensuite et fait l'EDA.
 - **Kerrian** et **Hugo** écrivent leur code dès cette première version. Hugo commence par la question 1.1 et les anomalies, puis passe à l'espace ACP quand Kerrian pousse `acp_articles.csv`.
 - **Merouane** cadre sa problématique prédictive sur `data/raw/ventes.csv` en attendant `ventes_propres.csv`.
-- **Chaïma** monte le squelette du dashboard et de l'assistant, choisit l'API LLM et l'outil d'automatisation, puis branche chaque fichier d'échange dès qu'il arrive.
+- **Chaïma** prend en charge `05b_prescription.ipynb` à partir des résultats d’articles, de clusters et de prédiction, puis intègre `recommandations.csv` au dashboard et à l’assistant LLM.
 
 ## Les règles
 
 - **Chacun ne modifie que ses fichiers.** Les notebooks se fusionnent mal dans Git.
 - **`git pull` avant de commencer**, commits courts et fréquents, et on pousse ses fichiers d'échange.
-- **Chaque notebook tourne de bout en bout** (« Restart » puis « Run All ») et écrit ses fichiers d'échange. C'est ce qui permet à Chaïma d'automatiser la chaîne 01 → 05.
+- **Chaque notebook tourne de bout en bout** (« Restart » puis « Run All ») et écrit ses fichiers d'échange. C'est ce qui permet à Chaïma d'automatiser la chaîne 01 → 05b.
 - **Quand un fichier d'échange change**, ceux qui le lisent relancent leur notebook.
 - **Chacun rédige ses interprétations** dans les cases de son notebook ; le rapport reprend ces textes.
 - **Les chiffres viennent des notebooks.** Le LLM explique les résultats calculés, il n'invente aucune valeur (cadrage, section 9.1).
