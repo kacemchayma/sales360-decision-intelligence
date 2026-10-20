@@ -1,49 +1,95 @@
-# Sales Intelligence 360° — ventes décembre 2019
+# Analyse des ventes d'un site e-commerce
 
-Le projet est découpé en notebooks courts, un par personne, qui s'échangent des fichiers CSV.
-La répartition des rôles est dans [`ORGANISATION.md`](ORGANISATION.md).
+TP d'algorithmes d'analyse de données, M2 Informatique, Université de Lorraine (dataset 3, ventes).
 
-| # | Qui | Partie | Ses fichiers |
-|---|---|---|---|
-| 1 | Rayan Slimani | Données, qualité, variables par article, analyse descriptive | `notebooks/01_cleaning`, `notebooks/02_EDA` |
-| 2 | Kerrian | ACP | `notebooks/03_ACP` |
-| 3 | Hugo Morlet | Clustering et cas particuliers | `notebooks/04_clusters` |
-| 4 | Merouane Meddad | Prédiction et prescription | `notebooks/05_prediction` |
-| 5 | Chaïma Kacem | LLM, agents, automatisation, dashboard | `app/` |
+On analyse environ 10 000 ventes de décembre 2019 (1 361 articles, 13 secteurs clients) pour décrire les profils d'articles, trouver des groupes et des cas particuliers (tâche 1), puis aider à piloter le catalogue (tâche 2 : prédiction de la revente, priorités commerciales, tableau de bord et assistant).
 
-## Lancer
+- Énoncé : [`enonce/Dataset3_ventes.pdf`](enonce/Dataset3_ventes.pdf)
+- Cadrage du projet : [`enonce/Projet_Ventes_ACP_LLM_Agents_Automatisation.pdf`](enonce/Projet_Ventes_ACP_LLM_Agents_Automatisation.pdf)
+- Cours (ACP et AHP) : [`cours/Ch4_AHP_ACP.pdf`](cours/Ch4_AHP_ACP.pdf)
 
-```bash
-pip install -r requirements.txt
-python run_pipeline.py              # régénère data/processed/ (ou un seul notebook : python run_pipeline.py 04)
-streamlit run app/app.py
+## Équipe
+
+| Qui | Partie | Fichiers |
+|---|---|---|
+| Rayan Slimani | nettoyage, variables par article, analyse descriptive | `notebooks/01_cleaning`, `notebooks/02_EDA` |
+| Kerrian Gresnel | ACP | `notebooks/03_ACP` |
+| Hugo Morlet | groupes (K-means) et cas particuliers | `notebooks/04_clusters` |
+| Merouane Meddad | prédiction de la revente | `notebooks/05_prediction` |
+| Chaïma Kacem | priorités commerciales, tableau de bord, assistant | `notebooks/05b_prescription`, `app/` |
+
+## Organisation du dépôt
+
+```
+data/raw/ventes.csv      les données d'origine
+data/processed/          les résultats de chaque notebook, lus par le suivant
+notebooks/               un notebook par étape
+src/ventes_lib.py        les fonctions communes (chargement, préparation, classes ABC)
+app/                     le tableau de bord Streamlit et l'assistant
+run_pipeline.py          exécute tous les notebooks dans l'ordre
 ```
 
-Ordre de dépendance : `01 → 03 → 04 → 05b`, `01 → 05`, puis `app`. `02` ne produit aucun fichier.
+Les notebooks s'enchaînent en échangeant des fichiers de `data/processed/` :
 
-## D'où vient chaque notebook (cellules de l'ancien notebook unique, numérotées à partir de 0)
+| Notebook | Lit | Écrit |
+|---|---|---|
+| `01_cleaning` | `data/raw/ventes.csv` | `ventes_propres.csv`, `articles.csv` |
+| `02_EDA` | `ventes_propres.csv`, `articles.csv` | rien (graphiques et commentaires) |
+| `03_ACP` | `articles.csv` | `acp_articles.csv`, `acp_axes.csv`, `acp_variables.csv` |
+| `04_clusters` | `articles.csv`, `acp_*.csv` | `clusters.csv` |
+| `05_prediction` | `ventes_propres.csv` | `predictions.csv`, `backtest_*.csv`, `importance_variables.csv`, `diagnostic_remise.csv` |
+| `05b_prescription` | `ventes_propres.csv`, `articles.csv`, `clusters.csv` | `recommandations.csv`, `priorisation_articles_abc.csv` |
 
-| Nouveau notebook | Cellules d'origine |
+Quand un fichier change, ceux qui le lisent relancent leur notebook. Chacun ne modifie que ses fichiers pour éviter les conflits Git.
+
+## Installation
+
+Python 3.12 conseillé.
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate          # Windows : .venv\Scripts\activate
+pip install -r requirements.txt
+```
+
+## Utilisation
+
+```bash
+python run_pipeline.py             # exécute les notebooks 01 à 05b (environ 2 minutes)
+python run_pipeline.py 04          # ou un seul notebook
+streamlit run app/app.py           # tableau de bord
+```
+
+Les résultats déjà calculés sont dans `data/processed/` : le tableau de bord marche sans relancer les notebooks.
+
+### Assistant
+
+La page « Assistant IA » du tableau de bord interroge les résultats en langage naturel avec l'API Groq. Elle a besoin d'une clé personnelle : créer un fichier `.env` à la racine (déjà ignoré par Git) avec
+
+```
+GROQ_API_KEY=votre_cle
+GROQ_MODEL=openai/gpt-oss-120b
+```
+
+`GROQ_MODEL` est facultatif ; il faut un modèle accessible avec votre compte Groq. Sans clé, le reste du tableau de bord fonctionne. L'assistant ne calcule rien : il appelle des fonctions Python qui lisent les fichiers de `data/processed/`, puis il rédige sa réponse.
+
+## Les données
+
+`data/raw/ventes.csv` : 9 999 ventes, séparateur `;`, dates au format jour/mois/année.
+
+| Colonne | Contenu |
 |---|---|
-| `01_cleaning` | 4 à 12 (qualité, nettoyage), 25 à 30 (variables par article), 36 à 38 (sensibilité aux doublons) |
-| `02_EDA` | 13 à 24 (distributions, temps, clients, Pareto), 31 à 35 (log, corrélations) |
-| `03_ACP` | 59 et 60, plus le cercle des corrélations et les trois exports (nouveau) |
-| `04_clusters` | 39 à 58 (Tâche 1.1 : K, K-means, stabilité, anomalies), 61 à 64 (Tâche 1.2 : 5 variables) |
-| `05_prediction` | 70 à 83 (revente, backtest, quantités, liste d'action, remises) |
-| `05b_prescription` | 65 à 69 (ABC, KPI), 84 à 87 (table décisionnelle, export) |
+| `article` | identifiant de l'article |
+| `date` | date de la vente (13 au 31 décembre 2019, 12 jours) |
+| `client secteur1` | secteur client (13 valeurs) |
+| `Quantite` | quantité vendue |
+| `PU net` | prix unitaire net |
+| `remise` | remise appliquée (%) |
 
-## Ce qui a changé par rapport au notebook unique
+Les 3 225 lignes en double sont gardées : sans numéro de commande, deux lignes identiques peuvent être deux ventes différentes. `01_cleaning` vérifie que les résultats ne changent pas sans elles.
 
-- Le code des cellules est conservé ; seuls les passages qui lisaient des variables globales (`d`, `f`, `profils`, `an`...) lisent maintenant un fichier d'échange.
-- La préparation « log1p + standardisation » et les classes ABC, qui étaient recopiées à plusieurs endroits, sont dans `src/ventes_lib.py`.
-- Les profils de 12 variables (ancienne cellule 42) sont lus dans `articles.csv` au lieu d'être recalculés : mêmes valeurs.
-- La carte ACP de `04_clusters` lit `acp_articles.csv` (écrit par `03_ACP`) au lieu de refaire une ACP.
-- Nouveau : `acp_*.csv`, `clusters.csv`, `predictions.csv`, `recommandations.csv` (avec `priorite` et `justification`), tels que décrits dans `ORGANISATION.md`.
-- L'app lit `data/processed/` (`ventes_propres.csv`, `recommandations.csv`, `predictions.csv`, backtests) au lieu des CSV placés à côté d'`app.py`. Son comportement et ses textes sont inchangés.
+## Limites
 
-## Vérification
-
-Les notebooks ont été exécutés de bout en bout et comparés aux exports de l'ancien notebook :
-`recommandations` (segments, anomalies, ABC, actions), `predictions` et `diagnostic_remise` sont identiques.
-Les scores de backtest et l'importance par permutation diffèrent de 0,001 environ : variation numérique d'une
-version de scikit-learn à l'autre, sans effet sur les conclusions.
+- Seulement 12 jours de ventes : la prédiction reste exploratoire.
+- Pas de marge ni de stock dans les données : les recommandations sont des pistes à vérifier, pas des décisions.
+- La colonne client contient 13 secteurs, pas des clients individuels.

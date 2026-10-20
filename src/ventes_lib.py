@@ -1,7 +1,7 @@
 """Fonctions et constantes partagées par les notebooks 01 à 05 et par l'application.
 
 Règle : tout ce qui est utilisé par plus d'une personne vit ici. Si vous modifiez une
-fonction, prévenez ceux qui la lisent (voir ORGANISATION.md).
+fonction, prévenez ceux qui la lisent (voir README.md).
 """
 from pathlib import Path
 
